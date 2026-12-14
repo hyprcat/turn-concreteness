@@ -1,0 +1,34 @@
+{
+  "name": "turn-concreteness",
+  "version": "0.1.0",
+  "description": "Measure Strict Turn Concreteness Rate (TCR), Causal Blast Radius, and quadratic token waste on your Claude Code and Codex CLI sessions. Zero dependencies, zero LLM calls.",
+  "type": "module",
+  "bin": {
+    "turn-concreteness": "./bin/cli.mjs"
+  },
+  "files": [
+    "bin/",
+    "src/",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "keywords": [
+    "ai-agents",
+    "claude-code",
+    "codex",
+    "harness",
+    "turn-concreteness",
+    "tcr",
+    "blast-radius",
+    "evals"
+  ],
+  "author": "Affan Ahmed <thegreataffan@gmail.com> (https://hypr.cat)",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/hyprcat/turn-concreteness.git"
+  },
+  "homepage": "https://hypr.cat/blog/concreteness-of-a-turn/"
+}
