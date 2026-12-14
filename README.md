@@ -7,21 +7,21 @@ Read the formal math, scaling laws, and 10 waste classes: **[Concreteness of a t
 ## Run it on your own sessions
 
 ```sh
-npx turn-concreteness
+npx github:hyprcat/turn-concreteness
 ```
 
 Single screenshot-ready card for your latest session:
 
 ```sh
-npx turn-concreteness --latest
+npx github:hyprcat/turn-concreteness --latest
 ```
 
 Analyze your last 25 sessions or a specific `.jsonl` file:
 
 ```sh
-npx turn-concreteness --last 25
-npx turn-concreteness /path/to/session.jsonl
-npx turn-concreteness --json
+npx github:hyprcat/turn-concreteness --last 25
+npx github:hyprcat/turn-concreteness /path/to/session.jsonl
+npx github:hyprcat/turn-concreteness --json
 ```
 
 ## What it measures
