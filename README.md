@@ -1,32 +1,45 @@
 # turn-concreteness
 
-Deterministic, zero-dependency CLI that scores **Strict Turn Concreteness Rate (TCR)**, **Causal Blast Radius**, and the **$1/\text{TCR}^2$ quadratic token tax** directly on your local **Claude Code** (`~/.claude/projects`) and **Codex CLI** (`~/.codex/sessions`) logs. Zero LLM calls.
+See how many **dollars, tokens, and turns** your Claude Code or Codex CLI agent burns on retries, repeated commands, and panic loops. Zero dependencies, zero LLM calls.
 
-Read the formal math, scaling laws, and 10 waste classes: **[Concreteness of a turn](https://hypr.cat/blog/concreteness-of-a-turn/)**
+Computes **Strict Turn Concreteness Rate (TCR)**, **Causal Blast Radius**, **API-equivalent dollar waste**, an **`S`–`F` grade**, and exports a shareable dark SVG/PNG card from your local `~/.claude/projects` and `~/.codex/sessions` JSONL logs.
 
-## Run it on your own sessions
+Full math, empirical 79,687-turn corpus, and desktop harness benchmarks: **[hypr.cat/blog/concreteness-of-a-turn/](https://hypr.cat/blog/concreteness-of-a-turn/)**
 
-```sh
+## Run it in 2 seconds
+
+```bash
+# Audit your last 25 sessions (titles redacted by default, safe to screenshot)
 npx turn-concreteness
-```
 
-Single screenshot-ready card for your latest session:
+# Audit your ENTIRE Claude Code / Codex history
+npx turn-concreteness --all
 
-```sh
+# Export a shareable dark SVG/PNG card for X / HN / Reddit
+npx turn-concreteness --card
+
+# Single card for your latest session
 npx turn-concreteness --latest
-```
 
-Analyze your last 25 sessions or a specific `.jsonl` file:
+# Show raw session titles (redacted by default)
+npx turn-concreteness --titles
 
-```sh
-npx turn-concreteness --last 25
+# Analyze one specific session file or emit JSON
 npx turn-concreteness /path/to/session.jsonl
 npx turn-concreteness --json
 ```
 
 ## What it measures
 
-1. **Strict TCR** — fraction of acted tool turns that survive all 10 deterministic waste checks (`error_retry`, `silent_noop`, `backtrack`, `same_state_thrash`, `anxiety_verify`, `verify_waste`, `parse_debug_loop`, `split_transaction`, `widget_thrash`, `over_research`).
-2. **Causal Blast Radius** — maximum number of downstream repair/polling/backtrack turns causally detonated by a single root fault.
-3. **$1/\text{TCR}^2$ Quadratic Token Tax** — because append-only agent contexts grow every turn, low concreteness multiplies cumulative input tokens quadratically rather than linearly.
-4. **Logged Input Waste** — actual input tokens spent on non-concrete turns when usage records are present.
+1. **Strict Turn Concreteness Rate (TCR):** fraction of acted turns that actually moved the task forward across a deterministic 10-class waste cascade (`error_retry`, `parse_debug_loop`, `same_state_thrash`, `over_research`, `split_transaction`, `widget_thrash`, `verify_waste`, `anxiety_verify`, `backtrack`, `silent_noop`).
+2. **Causal Blast Radius:** how many downstream panic, retry, and backtrack turns a single bad turn detonated.
+3. **API-Equivalent Dollar Waste & $1/\text{TCR}^2$ Token Tax:** exact per-bucket token accounting (`input`, `cache_write`, `cache_read`, `output`) mapped to standard model rates so you see what percentage of your spend went to wasted turns.
+4. **Grades (`S` to `F`):** `S` ($\ge 85\%$), `A` ($75\text{–}84\%$), `B` ($60\text{–}74\%$), `C` ($45\text{–}59\%$), `D` ($30\text{–}44\%$), `F` ($<30\%$).
+
+## Privacy
+
+100% local. Zero network requests, zero telemetry, zero LLM calls. Session titles are redacted by default so terminal output and `--card` exports are safe to post publicly.
+
+## License
+
+MIT

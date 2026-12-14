@@ -1,7 +1,7 @@
 {
   "name": "turn-concreteness",
-  "version": "0.1.0",
-  "description": "Measure Strict Turn Concreteness Rate (TCR), Causal Blast Radius, and quadratic token waste on your Claude Code and Codex CLI sessions. Zero dependencies, zero LLM calls.",
+  "version": "0.2.0",
+  "description": "See how many dollars and tokens your Claude Code / Codex agent burns on retries, loops, and panic. Strict TCR, Causal Blast Radius, S-F grade, and shareable cards. Zero dependencies.",
   "type": "module",
   "bin": {
     "turn-concreteness": "bin/cli.mjs"

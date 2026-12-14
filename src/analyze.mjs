@@ -245,6 +245,24 @@ export function analyzeSession(session) {
   const wastedInputTokens = turns.reduce((s, t) => s + (nonConcrete.has(t.turn) ? (t.inputTokens || 0) : 0), 0);
   const quadraticTax = tcr > 0.05 ? 1 / (tcr * tcr) : 1 / (0.05 * 0.05);
 
+  const turnCostUsd = (t) => {
+    const m = String(t.model ?? '').toLowerCase();
+    // Standard API rates ($ per 1M tokens): [freshInput, cacheWrite, cacheRead, output]
+    let rates = [3, 3.75, 0.3, 15]; // default Sonnet
+    if (m.includes('opus-4-5') || m.includes('opus-4-6')) rates = [5, 6.25, 0.5, 25];
+    else if (m.includes('opus')) rates = [15, 18.75, 1.5, 75];
+    else if (m.includes('haiku')) rates = [1, 1.25, 0.1, 5];
+    const fresh = t.freshInput ?? t.inputTokens ?? 0;
+    const cw = t.cacheWrite ?? 0;
+    const cr = t.cacheRead ?? 0;
+    const out = t.outputTokens ?? 0;
+    return (fresh * rates[0] + cw * rates[1] + cr * rates[2] + out * rates[3]) / 1_000_000;
+  };
+
+  const totalCostUsd = turns.reduce((s, t) => s + turnCostUsd(t), 0);
+  const wastedCostUsd = turns.reduce((s, t) => s + (nonConcrete.has(t.turn) ? turnCostUsd(t) : 0), 0);
+  const tcrPct = Math.round(tcr * 1000) / 10;
+
   return {
     source: session.source,
     id: session.id,
@@ -252,12 +270,24 @@ export function analyzeSession(session) {
     turns: turns.length,
     concreteTurns,
     wastedTurns: nonConcrete.size,
-    tcr: Math.round(tcr * 1000) / 10,
+    tcr: tcrPct,
+    grade: gradeForTcr(tcrPct).grade,
     maxBlastRadius,
     maxBlastTurn,
     quadraticTax: Math.round(quadraticTax * 10) / 10,
     totalInputTokens,
     wastedInputTokens,
+    totalCostUsd: Math.round(totalCostUsd * 100) / 100,
+    wastedCostUsd: Math.round(wastedCostUsd * 100) / 100,
     repairs,
   };
+}
+
+export function gradeForTcr(tcrPct) {
+  if (tcrPct >= 85) return { grade: 'S', verdict: 'surgical. transactionally closed.' };
+  if (tcrPct >= 75) return { grade: 'A', verdict: 'tight harness. minimal repair debt.' };
+  if (tcrPct >= 60) return { grade: 'B', verdict: 'passable, still leaking turns to friction.' };
+  if (tcrPct >= 45) return { grade: 'C', verdict: 'half your agent\'s life is retries and hesitation.' };
+  if (tcrPct >= 30) return { grade: 'D', verdict: 'certified panic loop factory.' };
+  return { grade: 'F', verdict: 'burning tokens like a bonfire. delete half your harness.' };
 }

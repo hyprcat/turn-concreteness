@@ -4,7 +4,8 @@ import { basename, join } from 'node:path';
 
 /**
  * Normalize Claude Code (~/.claude/projects) and Codex CLI (~/.codex/sessions)
- * JSONL logs into a uniform sequence of acted turns. Zero dependencies.
+ * JSONL logs into a uniform sequence of acted turns with per-bucket token counts
+ * and model pricing metadata. Zero dependencies.
  */
 
 const ERR_TEXT_RE = /(?:^|\n)\s*(?:error\b|err:|exception:|traceback|command failed|exit code [1-9]|exited with code [1-9]|ENOENT|EACCES|syntaxerror|typeerror|failed to apply|patch failed|no match found|old_string not found)/i;
@@ -72,16 +73,24 @@ export function parseClaudeSession(filePath) {
       const calls = row.message.content.filter((c) => c && c.type === 'tool_use');
       if (calls.length === 0) continue;
       const u = row.message.usage ?? {};
-      const inputTokens = Number(u.input_tokens ?? 0) + Number(u.cache_creation_input_tokens ?? 0) + Number(u.cache_read_input_tokens ?? 0);
+      const freshInput = Number(u.input_tokens ?? 0);
+      const cacheWrite = Number(u.cache_creation_input_tokens ?? 0);
+      const cacheRead = Number(u.cache_read_input_tokens ?? 0);
+      const inputTokens = freshInput + cacheWrite + cacheRead;
       const outputTokens = Number(u.output_tokens ?? 0);
+      const model = typeof row.message.model === 'string' ? row.message.model : '';
       const msgId = row.message.id ?? `${assistantGroups.length}`;
       const prev = assistantGroups[assistantGroups.length - 1];
       if (prev && prev.msgId === msgId) {
         prev.calls.push(...calls);
+        prev.freshInput = Math.max(prev.freshInput, freshInput);
+        prev.cacheWrite = Math.max(prev.cacheWrite, cacheWrite);
+        prev.cacheRead = Math.max(prev.cacheRead, cacheRead);
         prev.inputTokens = Math.max(prev.inputTokens, inputTokens);
         prev.outputTokens = Math.max(prev.outputTokens, outputTokens);
+        if (!prev.model && model) prev.model = model;
       } else {
-        assistantGroups.push({ msgId, calls, inputTokens, outputTokens });
+        assistantGroups.push({ msgId, calls, freshInput, cacheWrite, cacheRead, inputTokens, outputTokens, model });
       }
     }
   }
@@ -107,6 +116,10 @@ export function parseClaudeSession(filePath) {
       ok,
       tools,
       output,
+      model: g.model,
+      freshInput: g.freshInput,
+      cacheWrite: g.cacheWrite,
+      cacheRead: g.cacheRead,
       inputTokens: g.inputTokens,
       outputTokens: g.outputTokens,
     };
@@ -126,6 +139,7 @@ export function parseCodexSession(filePath) {
   const calls = [];
   const resultsById = new Map();
   let title = '';
+  let sessionModel = '';
 
   for (const line of lines) {
     if (!line.trim()) continue;
@@ -137,6 +151,7 @@ export function parseCodexSession(filePath) {
     }
     const p = row.payload ?? row;
     if (!p || typeof p !== 'object') continue;
+    if (!sessionModel && typeof p.model === 'string') sessionModel = p.model;
     if (p.type === 'message' && p.role === 'user' && !title) {
       const txt = flattenContent(p.content).trim();
       if (txt) title = txt.split('\n')[0].slice(0, 64);
@@ -183,6 +198,10 @@ export function parseCodexSession(filePath) {
         },
       ],
       output: res.output,
+      model: sessionModel,
+      freshInput: 0,
+      cacheWrite: 0,
+      cacheRead: 0,
       inputTokens: 0,
       outputTokens: 0,
     };
@@ -227,12 +246,12 @@ function walkJsonl(dir, out = [], maxDepth = 4, depth = 0) {
   return out;
 }
 
-export function discoverSessions(limit = 10) {
+export function discoverSessions(limit = 25) {
   const home = homedir();
   const candidates = [
     ...walkJsonl(join(home, '.claude', 'projects'), [], 3),
     ...walkJsonl(join(home, '.codex', 'sessions'), [], 4),
   ];
   candidates.sort((a, b) => b.mtime - a.mtime);
-  return candidates.slice(0, limit).map((c) => c.path);
+  return limit > 0 ? candidates.slice(0, limit).map((c) => c.path) : candidates.map((c) => c.path);
 }
